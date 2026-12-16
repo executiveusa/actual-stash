@@ -28,5 +28,17 @@
     "withdrew": "retiró",
     "to": "a",
     "from": "de"
+  },
+  "hero": {
+    "title": "Cada moneda, llevada a casa.",
+    "subtitle": "Un libro de ahorros para los dos, cuidado por una pequeña mariposa.",
+    "line1": "El bosque guarda lo que ahorramos.",
+    "line2": "Míralo crecer juntos.",
+    "openStash": "Abrir Stash",
+    "soundOn": "Activar sonido",
+    "soundOff": "Silenciar",
+    "play3d": "Ver en 3D",
+    "scrollHint": "Desliza para seguir",
+    "fallbackAlt": "Una mariposa morfo azul llevando una moneda de oro a una pequeña alcancía de madera en un bosque nocturno"
   }
 }

@@ -28,5 +28,17 @@
     "withdrew": "withdrew",
     "to": "to",
     "from": "from"
+  },
+  "hero": {
+    "title": "Every coin, carried home.",
+    "subtitle": "A shared balance book for the two of us, watched over by one small butterfly.",
+    "line1": "The forest keeps what we save.",
+    "line2": "Watch it grow together.",
+    "openStash": "Open Stash",
+    "soundOn": "Turn sound on",
+    "soundOff": "Mute",
+    "play3d": "Play 3D",
+    "scrollHint": "Scroll to follow",
+    "fallbackAlt": "A blue morpho butterfly carrying a gold coin to a small wooden bank in a night forest"
   }
 }

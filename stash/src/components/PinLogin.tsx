@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LanguageToggle } from './LanguageToggle';
 import { api, type User } from '../api';
@@ -8,12 +8,38 @@ interface PinLoginProps {
 }
 
 export function PinLogin({ onLogin }: PinLoginProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const es = i18n.language?.startsWith('es');
   const [pin, setPin] = useState('');
   const [name, setName] = useState('');
   const [error, setError] = useState('');
   const [step, setStep] = useState<'pin' | 'name'>('pin');
   const [verifiedPin, setVerifiedPin] = useState('');
+  const [inviteCode, setInviteCode] = useState('');
+  const [oauthReady, setOauthReady] = useState(false);
+
+  useEffect(() => {
+    api
+      .authConfig()
+      .then((c) => setOauthReady(c.supabaseOAuthReady))
+      .catch(() => {});
+
+    // Auto-detect private partner invite link (?invite=<code>)
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get('invite');
+    if (code) {
+      api
+        .getInvite(code)
+        .then((inv) => {
+          setInviteCode(inv.code);
+          if (inv.inviteeName) setName(inv.inviteeName);
+          setStep('name');
+        })
+        .catch(() => {
+          setError(es ? 'Enlace de invitación expirado.' : 'Invite link expired.');
+        });
+    }
+  }, [es]);
 
   const handlePinSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -32,7 +58,10 @@ export function PinLogin({ onLogin }: PinLoginProps) {
     e.preventDefault();
     if (!name.trim()) return;
     try {
-      const { user } = await api.login(verifiedPin, name.trim());
+      const { user } = await api.login(verifiedPin, name.trim(), inviteCode || undefined);
+      if (inviteCode) {
+        window.history.replaceState({}, '', window.location.pathname);
+      }
       onLogin(user);
     } catch (err: any) {
       setError(err.message);
@@ -44,7 +73,13 @@ export function PinLogin({ onLogin }: PinLoginProps) {
       <div className="login-card">
         <div className="login-header">
           <h1 className="login-logo">Stash</h1>
-          <p className="login-subtitle">{t('app.subtitle')}</p>
+          <p className="login-subtitle">
+            {inviteCode
+              ? es
+                ? 'Te invitaron a tu libro compartido de Stash'
+                : 'You were invited to your shared Stash'
+              : t('app.subtitle')}
+          </p>
         </div>
 
         {step === 'pin' ? (
@@ -63,9 +98,21 @@ export function PinLogin({ onLogin }: PinLoginProps) {
               />
             </div>
             {error && <p className="error-message">{error}</p>}
-            <button type="submit" className="btn-confirm btn-deposit" style={{ width: '100%', marginTop: '16px' }} disabled={!pin}>
+            <button
+              type="submit"
+              className="btn-confirm btn-deposit"
+              style={{ width: '100%', marginTop: '16px' }}
+              disabled={!pin}
+            >
               {t('app.enter')}
             </button>
+            {oauthReady && (
+              <p className="oauth-hint">
+                {es
+                  ? 'Google OAuth habilitado vía Supabase en este servidor.'
+                  : 'Google OAuth enabled via Supabase on this server.'}
+              </p>
+            )}
           </form>
         ) : (
           <form onSubmit={handleNameSubmit}>
@@ -81,7 +128,12 @@ export function PinLogin({ onLogin }: PinLoginProps) {
               />
             </div>
             {error && <p className="error-message">{error}</p>}
-            <button type="submit" className="btn-confirm btn-deposit" style={{ width: '100%', marginTop: '16px' }} disabled={!name.trim()}>
+            <button
+              type="submit"
+              className="btn-confirm btn-deposit"
+              style={{ width: '100%', marginTop: '16px' }}
+              disabled={!name.trim()}
+            >
               {t('app.continue')}
             </button>
           </form>
