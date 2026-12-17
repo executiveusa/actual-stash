@@ -7,7 +7,7 @@ Family Bank, birthdays and reminders, a Mercury-streamed advisor, bank statement
 ## 1. Run it
 
 ```powershell
-cd stash
+# run from the app root (repo root in the standalone repo; the stash/ folder if you are in the old Actual Budget fork)
 npm ci --ignore-scripts     # better-sqlite3 needs C++ build tools on Windows; node:sqlite fallback covers it
 npm run build               # tsc + tsc(server) + vite. Verified from a clean checkout of this commit.
 $env:PORT="3999"; $env:STASH_PIN="<set by owner>"; node server/dist/index.js
@@ -31,7 +31,7 @@ Open `http://127.0.0.1:3999`. Add `?3d=1` to force the 3D scroll journey (Window
 1. Partner B's side is a surprise. Nothing is ever sent to her; the owner shares invite links himself.
 2. Each partner's `partner_contexts` row is private. No query may join across `user_id`.
 3. Public repo: no secrets, PINs, balances, or personal names in code, docs or commits.
-4. Real balances live only in `stash/data/stash.db`, which is gitignored. It exists on the owner's machine only.
+4. Real balances live only in `data/stash.db`, which is gitignored. It exists on the owner's machine only.
 5. Audio is opt-in. The reduced-motion fallback stays the default.
 6. Bilingual EN/ES for every user-facing string.
 7. No production deploy or push to master without the owner's explicit yes.
@@ -54,3 +54,7 @@ Open `http://127.0.0.1:3999`. Add `?3d=1` to force the 3D scroll journey (Window
 ## 6. Test script for the couple
 
 Open the app, press Open Stash, enter the PIN, watch the door open. Check each envelope total. Make a deposit and a withdrawal. Add a birthday. Create a Family Bank self-loan and repay it. Save a land parcel and tick a checklist item. Ask the advisor a question in each language. Upload a CSV statement from each of the five banks.
+
+## 7. Repo layout note
+
+This app was built inside a fork of Actual Budget (`executiveusa/actual-stash`, folder `stash/`). That fork is stale relative to upstream and is NOT the home of Stash. The standalone repo is `executiveusa/stash` (private). Do not merge the fork's feature branch into the fork's `master`: it would import about 1,800 unrelated upstream files.
