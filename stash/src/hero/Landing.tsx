@@ -47,6 +47,7 @@ export function Landing({ onAuthenticated }: LandingProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
 
   const [sound, setSound] = useState(false);
+  const soundTouched = useRef(false);
   const [useFallback, setUseFallback] = useState(() => !canRunScene());
   const [webglOk] = useState(() => hasWebGL());
 
@@ -117,10 +118,31 @@ export function Landing({ onAuthenticated }: LandingProps) {
   }, [useFallback]);
 
   const toggleSound = () => {
+    soundTouched.current = true;
     const next = !sound;
     setSound(next);
     setSoundEnabled(next);
   };
+
+  // Start the music automatically on the user's first touch/scroll/click gesture
+  // unless they already manually toggled sound.
+  useEffect(() => {
+    if (useFallback) return;
+    const startOnFirstGesture = () => {
+      if (soundTouched.current) return;
+      soundTouched.current = true;
+      setSound(true);
+      setSoundEnabled(true);
+    };
+    window.addEventListener('pointerdown', startOnFirstGesture, { once: true, passive: true });
+    window.addEventListener('touchstart', startOnFirstGesture, { once: true, passive: true });
+    window.addEventListener('wheel', startOnFirstGesture, { once: true, passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', startOnFirstGesture);
+      window.removeEventListener('touchstart', startOnFirstGesture);
+      window.removeEventListener('wheel', startOnFirstGesture);
+    };
+  }, [useFallback]);
 
   const handleUnlockSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -243,20 +265,28 @@ export function Landing({ onAuthenticated }: LandingProps) {
 
       {!isEnteringRoom && (
         <>
-          <header className="landing-top">
-            <span className="landing-wordmark">Stash</span>
-            <div className="landing-top-actions">
-              <button
-                type="button"
-                className={`sound-toggle ${sound ? '' : 'sound-pulse'}`}
-                onClick={toggleSound}
-                aria-pressed={sound}
-              >
-                {sound ? t('hero.soundOff') : t('hero.soundOn')}
-              </button>
-              <LanguageToggle />
-            </div>
-          </header>
+          {/* Minimal icon-only sound toggle — zero words during the 3D journey */}
+          <button
+            type="button"
+            className={`sound-icon-btn ${sound ? 'is-on' : 'sound-pulse'}`}
+            onClick={toggleSound}
+            aria-pressed={sound}
+            aria-label={sound ? t('hero.soundOff') : t('hero.soundOn')}
+          >
+            {sound ? (
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+              </svg>
+            ) : (
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <line x1="23" y1="9" x2="17" y2="15" />
+                <line x1="17" y1="9" x2="23" y2="15" />
+              </svg>
+            )}
+          </button>
 
           <div className="journey-rail" aria-hidden="true">
             <div className="rail-line" />
@@ -265,16 +295,38 @@ export function Landing({ onAuthenticated }: LandingProps) {
             ))}
           </div>
 
+          {/* Animated downward scroll arrow prompt — zero words */}
           <div className="landing-hint" aria-hidden="true">
-            <span className="landing-scroll-line" />
+            <svg
+              className="scroll-arrow-svg"
+              viewBox="0 0 36 52"
+              width="36"
+              height="52"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <line x1="18" y1="6" x2="18" y2="38" />
+              <polyline points="8 28 18 39 28 28" />
+              <polyline className="scroll-arrow-echo" points="11 38 18 46 25 38" />
+            </svg>
           </div>
 
+          {/* Wordless golden key icon appears once the magical cabin door opens */}
           <button
             type="button"
-            className="landing-cta journey-cta"
+            className="journey-door-trigger journey-cta"
             onClick={() => setShowPinModal(true)}
+            aria-label={t('hero.openStash')}
           >
-            {t('hero.openStash')}
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="8" cy="15" r="4" />
+              <path d="M10.85 12.15 19 4" />
+              <path d="m18 5 2 2" />
+              <path d="m15 8 2 2" />
+            </svg>
           </button>
         </>
       )}

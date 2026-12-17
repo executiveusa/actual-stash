@@ -242,39 +242,40 @@ export function JourneyScene({ progress, entering, onEnterComplete }: JourneySce
       140
     );
 
-    // ── Route: the butterfly's road through five scenes ──────────────
+    // ── Route: the butterfly's dancing flight over, under & around bamboo ──
     const route = new THREE.CatmullRomCurve3(
       [
-        new THREE.Vector3(0, 1.7, 13),
-        new THREE.Vector3(1.2, 1.8, 5),
-        new THREE.Vector3(-0.4, 2.0, -4),
-        new THREE.Vector3(-1.4, 2.1, -12),
-        new THREE.Vector3(0.8, 2.0, -20),
-        new THREE.Vector3(1.6, 2.7, -27),
-        new THREE.Vector3(0.4, 5.2, -33),
-        new THREE.Vector3(-0.8, 8.6, -39),
-        new THREE.Vector3(0.4, 9.4, -45),
-        new THREE.Vector3(1.2, 6.2, -50),
-        new THREE.Vector3(0.2, 3.4, -55),
-        new THREE.Vector3(-0.4, 2.4, -61),
-        new THREE.Vector3(0, 2.1, -66),
+        new THREE.Vector3(0.0, 2.2, 16),
+        new THREE.Vector3(1.1, 1.35, 9),    // dive UNDER arch 1
+        new THREE.Vector3(-1.0, 2.9, 2),    // soar OVER fallen bamboo 1
+        new THREE.Vector3(1.3, 2.0, -5),    // weave AROUND right pillar
+        new THREE.Vector3(-1.3, 1.4, -12),  // dive UNDER arch 2
+        new THREE.Vector3(0.9, 2.6, -19),   // soar OVER stream & culm
+        new THREE.Vector3(-0.9, 1.7, -26),  // weave AROUND left pillar
+        new THREE.Vector3(1.1, 4.6, -33),   // climb into canopy
+        new THREE.Vector3(-1.0, 8.2, -40),  // dance through high canopy
+        new THREE.Vector3(0.9, 9.0, -46),   // weave over high arch
+        new THREE.Vector3(-0.6, 5.4, -52),  // swoop down through mist
+        new THREE.Vector3(0.9, 2.6, -58),   // glide under torii
+        new THREE.Vector3(-0.5, 2.2, -64),  // final approach
+        new THREE.Vector3(0.0, 2.1, -69),   // home cabin clearing
       ],
       false,
       'catmullrom',
       0.5
     );
     const camOffsets = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 1.0, 3.2),
-      new THREE.Vector3(-2.2, 0.8, 2.6),
-      new THREE.Vector3(1.6, 1.2, 3.4),
-      new THREE.Vector3(2.8, 0.7, 2.2),
-      new THREE.Vector3(-1.6, 1.0, 3.2),
-      new THREE.Vector3(2.2, 0.4, 3.0),
-      new THREE.Vector3(-2.5, 0.2, 3.4),
-      new THREE.Vector3(1.8, 0.5, 3.0),
-      new THREE.Vector3(-2.4, 0.6, 3.0),
-      new THREE.Vector3(0.6, 0.5, 3.6),
-      new THREE.Vector3(0, 0.1, 4.6),
+      new THREE.Vector3(0, 0.85, 3.3),
+      new THREE.Vector3(-1.6, 0.65, 2.8),
+      new THREE.Vector3(1.4, 1.0, 3.2),
+      new THREE.Vector3(2.0, 0.65, 2.6),
+      new THREE.Vector3(-1.5, 0.9, 3.0),
+      new THREE.Vector3(1.7, 0.45, 3.0),
+      new THREE.Vector3(-1.8, 0.35, 3.2),
+      new THREE.Vector3(1.5, 0.5, 3.0),
+      new THREE.Vector3(-1.6, 0.6, 3.0),
+      new THREE.Vector3(0.4, 0.45, 3.5),
+      new THREE.Vector3(0, 0.2, 4.4),
     ]);
 
     // ── Lights ───────────────────────────────────────────────────────
@@ -412,6 +413,62 @@ export function JourneyScene({ progress, entering, onEnterComplete }: JourneySce
     }
     const forest = buildForest(specs, leafGeo, sway);
     forest.meshes.forEach((m) => scene.add(m));
+
+    // ── Hero bamboo arches, fallen culms & slalom stalks for over/under/around flight ──
+    const heroBambooMat = new THREE.MeshStandardMaterial({ color: 0x3f8449, roughness: 0.52 });
+    const heroNodeMat = new THREE.MeshStandardMaterial({ color: 0x1b4524, roughness: 0.78 });
+    const addBambooArch = (u: number, archHeight: number, span: number, tiltZ = 0) => {
+      const p = at(u);
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(p.x - span, 0, p.z + tiltZ),
+        new THREE.Vector3(p.x - span * 0.55, p.y + archHeight * 0.75, p.z + tiltZ * 0.4),
+        new THREE.Vector3(p.x, p.y + archHeight, p.z),
+        new THREE.Vector3(p.x + span * 0.55, p.y + archHeight * 0.75, p.z - tiltZ * 0.4),
+        new THREE.Vector3(p.x + span, 0, p.z - tiltZ),
+      ]);
+      const archMesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.14, 7, false), heroBambooMat);
+      scene.add(archMesh);
+      // Bamboo node rings along the arch
+      for (let k = 0.15; k <= 0.85; k += 0.175) {
+        const pt = curve.getPointAt(k);
+        const tan = curve.getTangentAt(k);
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.028, 5, 10), heroNodeMat);
+        ring.position.copy(pt);
+        ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), tan);
+        scene.add(ring);
+      }
+    };
+    const addFallenBamboo = (u: number, yBelow: number, span: number) => {
+      const p = at(u);
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(p.x - span, Math.max(0.2, p.y - yBelow - 0.5), p.z + 0.6),
+        new THREE.Vector3(p.x, Math.max(0.5, p.y - yBelow), p.z),
+        new THREE.Vector3(p.x + span, Math.max(0.2, p.y - yBelow - 0.35), p.z - 0.6),
+      ]);
+      const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 0.16, 7, false), heroBambooMat);
+      scene.add(mesh);
+    };
+    const addSlalomStalk = (u: number, offsetX: number, h: number) => {
+      const p = at(u);
+      const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.19, h, 8), heroBambooMat);
+      stalk.position.set(p.x + offsetX, h * 0.5, p.z);
+      scene.add(stalk);
+      for (let y = 1.0; y < h; y += 1.4) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.03, 5, 10), heroNodeMat);
+        ring.rotation.x = Math.PI / 2;
+        ring.position.set(p.x + offsetX, y, p.z);
+        scene.add(ring);
+      }
+    };
+    // Butterfly flies UNDER these arches, OVER fallen culms, and AROUND slalom stalks
+    addBambooArch(0.08, 1.05, 3.2, 0.4);
+    addFallenBamboo(0.18, 0.85, 3.6);
+    addSlalomStalk(0.24, 0.25, 10);
+    addBambooArch(0.30, 0.95, 3.0, -0.5);
+    addFallenBamboo(0.40, 0.9, 3.8);
+    addSlalomStalk(0.46, -0.3, 12);
+    addBambooArch(0.62, 1.35, 3.8, 0.5);
+    addBambooArch(0.80, 1.15, 3.4, -0.35);
 
     // Foreground fronds: big dark silhouettes that slide past the lens.
     const frondCount = isMobile ? 80 : 160;
@@ -876,6 +933,8 @@ export function JourneyScene({ progress, entering, onEnterComplete }: JourneySce
     let enterT = 0;
     let enterStarted = false;
     let enterFinished = false;
+    let magicDoorOpen = 0;
+    let magicDoorPlayed = false;
     const enterCamStart = new THREE.Vector3();
     const enterBfPath = new THREE.CatmullRomCurve3([
       new THREE.Vector3(-0.66, bank.slotY - 0.34, 0.52).add(bank.group.position),
@@ -916,12 +975,12 @@ export function JourneyScene({ progress, entering, onEnterComplete }: JourneySce
         }
         enterT = Math.min(1, enterT + dt / 2.65);
 
-        // 1. Arched wooden door swings smoothly open + warm golden interior light blooms
-        const doorK = sstep(0.0, 0.38, enterT);
+        // 1. Arched wooden door is already open (or finishes opening smoothly) + warm golden interior light blooms
+        const doorK = Math.max(magicDoorOpen, sstep(0.0, 0.38, enterT));
         bank.doorPivot.rotation.y = -doorK * 1.95;
         bank.interiorLight.intensity = doorK * 9.5;
         const beamMat = bank.doorBeam.material as THREE.MeshBasicMaterial;
-        beamMat.opacity = doorK * (1 - sstep(0.65, 0.95, enterT)) * 0.42;
+        beamMat.opacity = doorK * (1 - sstep(0.65, 0.95, enterT)) * 0.44;
 
         // 2. Blue morpho lifts off roof and flies gracefully straight through the open door
         const bfK = sstep(0.18, 0.76, enterT);
@@ -955,13 +1014,14 @@ export function JourneyScene({ progress, entering, onEnterComplete }: JourneySce
         return;
       }
 
-      // Butterfly flight along the route, weaving, leading the camera.
+      // Butterfly flight along the route: dancing figure-8 weaves over, under & around bamboo.
       const sb = THREE.MathUtils.clamp(p + SB_LEAD, 0, 1);
       route.getPointAt(sb, bpos);
       route.getTangentAt(sb, tmp2);
-      bpos.x += Math.sin(t * 0.8 + sb * 40) * 0.9;
-      bpos.y += Math.sin(t * 1.6) * 0.25 + 0.15;
-      bpos.z += Math.cos(t * 0.6) * 0.3;
+      const danceAmp = 1 - sstep(0.84, 0.94, p);
+      bpos.x += Math.sin(t * 1.15 + sb * 34) * 0.58 * danceAmp;
+      bpos.y += (Math.sin(t * 2.1 + sb * 20) * 0.24 + 0.14) * danceAmp;
+      bpos.z += Math.cos(t * 0.75) * 0.22 * danceAmp;
       look.copy(bpos).add(tmp2);
 
       // Hover at whichever stash is nearest in progress.
@@ -985,8 +1045,8 @@ export function JourneyScene({ progress, entering, onEnterComplete }: JourneySce
         look.lerp(slotW, hoverW);
       }
 
-      // Final landing on the cabin roof.
-      const land = sstep(0.925, 0.985, p);
+      // Final landing on the cabin roof after dropping the coin.
+      const land = sstep(0.90, 0.96, p);
       perchPos.set(-0.66, bank.slotY - 0.34, 0.52).add(bank.group.position);
       bpos.lerp(perchPos, land);
 
@@ -1086,7 +1146,22 @@ export function JourneyScene({ progress, entering, onEnterComplete }: JourneySce
       carried.visible = carriedScale > 0.01;
       carried.scale.setScalar(Math.max(0.001, carriedScale));
 
-      // Cabin lanterns flicker.
+      // Cabin lanterns flicker + magical auto-door-open once the coin drops into the house!
+      const shouldOpenDoor =
+        cabinStash.state === 'sink' || cabinStash.state === 'done' || p >= 0.925;
+      const doorTarget = shouldOpenDoor ? 1 : 0;
+      if (shouldOpenDoor && !magicDoorPlayed) {
+        magicDoorPlayed = true;
+        unlockFanfare();
+      } else if (p < 0.85) {
+        magicDoorPlayed = false;
+      }
+      magicDoorOpen += (doorTarget - magicDoorOpen) * (1 - Math.exp(-3.4 * dt));
+      bank.doorPivot.rotation.y = -magicDoorOpen * 1.95;
+      bank.interiorLight.intensity = magicDoorOpen * 9.5;
+      const magicBeamMat = bank.doorBeam.material as THREE.MeshBasicMaterial;
+      magicBeamMat.opacity = magicDoorOpen * (0.4 + Math.sin(t * 3.1) * 0.04);
+
       bank.lanterns.forEach((l, i) => {
         l.intensity = 2.2 + Math.sin(t * (8.5 + i) + i) * 0.24 + Math.sin(t * 21 + i) * 0.1;
       });
@@ -1094,26 +1169,36 @@ export function JourneyScene({ progress, entering, onEnterComplete }: JourneySce
         h.material.opacity = 0.52 + Math.sin(t * (8.5 + i) + i) * 0.05;
       });
 
-      // Camera: follows behind the butterfly with cinematic side offsets.
+      // Camera: follows behind the butterfly, centered cleanly on narrow portrait mobile viewports.
       const narrow = camera.aspect < 0.85;
-      camera.fov = narrow ? 60 : 50;
+      camera.fov = narrow ? 62 : 50;
       camera.updateProjectionMatrix();
       route.getPointAt(THREE.MathUtils.clamp(p - 0.035, 0, 1), camPos);
       camOffsets.getPointAt(p, tmp);
-      camPos.add(tmp);
       if (narrow) {
-        camPos.z += 1.6;
-        camPos.y += 0.35;
+        tmp.x *= 0.38;
+        tmp.z += 1.05;
+        tmp.y += 0.22;
       }
-      camPos.x += Math.sin(t * 0.5) * 0.05 + (narrow ? 0 : pointer.x * 0.4);
-      camPos.y += narrow ? 0 : -pointer.y * 0.18;
+      camPos.add(tmp);
+      // Gently glide closer to the open glowing doorway at the very end of the scroll
+      const finaleZoom = sstep(0.93, 1.0, p);
+      if (finaleZoom > 0) {
+        camPos.z -= finaleZoom * (narrow ? 0.95 : 0.7);
+        camPos.y -= finaleZoom * 0.18;
+      }
+      camPos.x += Math.sin(t * 0.5) * 0.04 + (narrow ? 0 : pointer.x * 0.35);
+      camPos.y += narrow ? 0 : -pointer.y * 0.16;
       const ka = 1 - Math.exp(-6 * dt);
       camera.position.lerp(camPos, ka);
-      route.getPointAt(Math.min(1, sb + 0.05), tmp2);
-      tmp.copy(bpos).lerp(tmp2, 0.35);
+      route.getPointAt(Math.min(1, sb + 0.045), tmp2);
+      tmp.copy(bpos).lerp(tmp2, narrow ? 0.25 : 0.35);
       if (hoverStash && hoverW > 0) {
         hoverStash.slot.getWorldPosition(slotW);
         tmp.lerp(slotW, hoverW * 0.55);
+      }
+      if (finaleZoom > 0) {
+        tmp.lerp(enterDoorLook, finaleZoom * 0.85);
       }
       camera.lookAt(tmp);
 
