@@ -2074,3 +2074,50 @@ textarea:focus-visible {
   transform: translateX(-50%) scale(1.08);
   box-shadow: 0 0 38px rgba(255, 198, 92, 0.65), inset 0 0 16px rgba(255, 224, 150, 0.35);
 }
+
+/* ===== Interior 3D Saving Room Card ===== */
+.saving-room-card {
+  position: relative;
+  width: 100%;
+  height: 250px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 214, 138, 0.16);
+  background: #0b120e;
+  margin-bottom: 18px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.38);
+}
+
+@media (min-width: 768px) {
+  .saving-room-card {
+    height: 290px;
+  }
+}
+
+.saving-room-canvas,
+.saving-room-loading {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.saving-room-overlay {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 16px 20px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  background: linear-gradient(180deg, rgba(9, 14, 10, 0) 0%, rgba(9, 14, 10, 0.82) 100%);
+  pointer-events: none;
+}
+
+.saving-room-kicker {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 218, 148, 0.85);
+  margin-bottom: 2px;
+}

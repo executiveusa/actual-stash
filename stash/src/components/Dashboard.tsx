@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useStash } from '../hooks/useStash';
 import { type User } from '../api';
@@ -11,6 +11,10 @@ import { LandTrackerPanel } from './LandTrackerPanel';
 import { AdvisorPanel } from './AdvisorPanel';
 import { ConnectPanel } from './ConnectPanel';
 
+const SavingRoomScene = lazy(() =>
+  import('../hero/SavingRoomScene').then((m) => ({ default: m.SavingRoomScene }))
+);
+
 interface DashboardProps {
   user: User;
   onLogout: () => void;
@@ -19,7 +23,7 @@ interface DashboardProps {
 type TabKey = 'envelopes' | 'bank' | 'land' | 'advisor' | 'connect';
 
 export function Dashboard({ user, onLogout }: DashboardProps) {
-  const { t, i18n } = useTranslation();
+  const { i18n } = useTranslation();
   const es = i18n.language?.startsWith('es');
   const { categories, transactions, total, addTransaction, loading, refresh } = useStash();
   const [tab, setTab] = useState<TabKey>('envelopes');
@@ -51,13 +55,20 @@ export function Dashboard({ user, onLogout }: DashboardProps) {
       <Header user={user} onLogout={onLogout} />
 
       <main className="main">
-        <div className="total-section notion-total">
-          <div>
-            <span className="total-label">{t('app.total')}</span>
-            <div className="total-amount">{formattedTotal}</div>
-          </div>
-          <div className="total-meta">
-            {categories.length} {es ? 'sobres activos' : 'active envelopes'}
+        <div className="saving-room-card">
+          <Suspense fallback={<div className="saving-room-loading" />}>
+            <SavingRoomScene categories={categories} total={total} />
+          </Suspense>
+          <div className="saving-room-overlay">
+            <div>
+              <span className="saving-room-kicker">
+                {es ? 'CUARTO DE AHORRO 3D' : '3D SAVING ROOM'}
+              </span>
+              <div className="total-amount">{formattedTotal}</div>
+            </div>
+            <div className="total-meta">
+              {categories.length} {es ? 'sobres activos' : 'active envelopes'}
+            </div>
           </div>
         </div>
 

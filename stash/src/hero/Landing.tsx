@@ -4,7 +4,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { LanguageToggle } from '../components/LanguageToggle';
 import { api, type User } from '../api';
-import { setSoundEnabled, stopIntro } from './sound';
+import { preloadIntro, setSoundEnabled, stopIntro, tryAutoplayIntro } from './sound';
 import { STASH_SB, SB_LEAD, SCROLL_VH_DESKTOP, SCROLL_VH_MOBILE } from './journey';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -124,10 +124,18 @@ export function Landing({ onAuthenticated }: LandingProps) {
     setSoundEnabled(next);
   };
 
-  // Start the music automatically on the user's first touch/scroll/click gesture
-  // unless they already manually toggled sound.
+  // Preload music immediately, try autoplay right away, and fall back to the
+  // earliest touch/scroll/click/key gesture so music starts with zero lag.
   useEffect(() => {
     if (useFallback) return;
+    preloadIntro();
+    let cancelled = false;
+    void tryAutoplayIntro().then((ok) => {
+      if (ok && !cancelled && !soundTouched.current) {
+        soundTouched.current = true;
+        setSound(true);
+      }
+    });
     const startOnFirstGesture = () => {
       if (soundTouched.current) return;
       soundTouched.current = true;
@@ -137,10 +145,15 @@ export function Landing({ onAuthenticated }: LandingProps) {
     window.addEventListener('pointerdown', startOnFirstGesture, { once: true, passive: true });
     window.addEventListener('touchstart', startOnFirstGesture, { once: true, passive: true });
     window.addEventListener('wheel', startOnFirstGesture, { once: true, passive: true });
+    window.addEventListener('scroll', startOnFirstGesture, { once: true, passive: true });
+    window.addEventListener('keydown', startOnFirstGesture, { once: true, passive: true });
     return () => {
+      cancelled = true;
       window.removeEventListener('pointerdown', startOnFirstGesture);
       window.removeEventListener('touchstart', startOnFirstGesture);
       window.removeEventListener('wheel', startOnFirstGesture);
+      window.removeEventListener('scroll', startOnFirstGesture);
+      window.removeEventListener('keydown', startOnFirstGesture);
     };
   }, [useFallback]);
 

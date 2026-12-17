@@ -56,10 +56,38 @@ function ensureIntroAudio(): HTMLAudioElement | null {
   if (!introEl) {
     introEl = new Audio('/intro.mp3');
     introEl.loop = true;
-    introEl.preload = 'none';
+    introEl.preload = 'auto';
     introEl.volume = 0;
   }
   return introEl;
+}
+
+export function preloadIntro() {
+  const el = ensureIntroAudio();
+  if (el && el.readyState === 0) {
+    el.load();
+  }
+}
+
+export async function tryAutoplayIntro(): Promise<boolean> {
+  const el = ensureIntroAudio();
+  if (!el) return false;
+  try {
+    el.volume = 0.04;
+    await el.play();
+    enabled = true;
+    const c = ensureContext();
+    if (c && master) {
+      startAmbience();
+      master.gain.cancelScheduledValues(c.currentTime);
+      master.gain.linearRampToValueAtTime(1, c.currentTime + 0.25);
+    }
+    fadeIntro(INTRO_TARGET_VOL, 320, false);
+    return true;
+  } catch {
+    el.volume = 0;
+    return false;
+  }
 }
 
 function fadeIntro(target: number, durationMs: number, pauseAtZero = false) {
@@ -209,12 +237,13 @@ export function setSoundEnabled(on: boolean) {
     if (c && master) {
       startAmbience();
       master.gain.cancelScheduledValues(c.currentTime);
-      master.gain.linearRampToValueAtTime(1, c.currentTime + 0.8);
+      master.gain.linearRampToValueAtTime(1, c.currentTime + 0.22);
     }
     if (el) {
+      if (el.volume < 0.03) el.volume = 0.04;
       void el
         .play()
-        .then(() => fadeIntro(INTRO_TARGET_VOL, 1200, false))
+        .then(() => fadeIntro(INTRO_TARGET_VOL, 320, false))
         .catch(() => {
           // Browser blocked playback; the synthesized layers still play.
         });
