@@ -2,3 +2,7 @@ node_modules
 dist
 data
 .env
+
+# Vibe Engineering third-party skill mirror (reinstall with: vibe install .)
+.vibe/skills/
+

@@ -1,0 +1,18 @@
+{
+  "name": "Stash — Couples Money OS",
+  "short_name": "Stash",
+  "description": "Shared envelope savings, programmed dates, and Family Bank for couples.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#061312",
+  "theme_color": "#061312",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

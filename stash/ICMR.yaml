@@ -1,0 +1,41 @@
+schemaVersion: 2
+method: Vibe Engineering / ICM
+project:
+  name: "stash"
+  mode: brownfield
+entry:
+  order:
+    - AGENTS.md
+    - ICMR.yaml
+    - CONTEXT.md
+    - .vibe/VIBE_HOUSE_STANDARD.md
+houseArchitecture:
+  governance: Vibe Engineering
+  context: ICM
+  standard: .vibe/VIBE_HOUSE_STANDARD.md
+  router: .vibe/skills/vibe-engineering/SKILL.md
+  visualTokens: .vibe/stage-system.yaml
+lifecycle:
+  - INTENT
+  - SPEC
+  - PLAN
+  - BUILD
+  - PROOF
+  - COUNCIL
+  - JUDGE
+  - SHIP
+  - OPERATE
+decisionContract:
+  - Intent
+  - Standard
+  - Evidence
+paths:
+  context: CONTEXT.md
+  proof: PROOF/
+  houseStandard: .vibe/VIBE_HOUSE_STANDARD.md
+  skills: .vibe/skills/
+  manifest: .vibe/manifest.json
+release:
+  humanFinalCall: true
+  requireProof: true
+  requireRollback: true

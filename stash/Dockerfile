@@ -12,7 +12,7 @@ WORKDIR /app
 COPY --from=builder /app/package*.json ./
 RUN npm ci --omit=dev
 COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/server ./server
+COPY --from=builder /app/server/dist ./server/dist
 
 # Data volume for SQLite persistence
 RUN mkdir -p /app/data
@@ -23,4 +23,4 @@ ENV DATA_DIR=/app/data
 ENV PORT=3000
 
 EXPOSE 3000
-CMD ["node", "--import", "tsx/esm", "server/index.ts"]
+CMD ["node", "server/dist/index.js"]

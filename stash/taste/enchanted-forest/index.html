@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taste · Enchanted Forest</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap">
+<style>
+  :root {
+    --canvas: #0b0f0a;
+    --canvas-ink: #8a9488;
+    --canvas-ink-strong: #f2ead8;
+    --canvas-panel: rgba(19, 27, 17, .92);
+    --canvas-line: rgba(242, 234, 216, .1);
+  }
+  :root {
+    --taste-ground: #090e05;
+    --taste-surface: #131b11;
+    --taste-panel: #1d292a;
+    --taste-ink: #f4ecda;
+    --taste-ink-soft: #9bb0a4;
+    --taste-line: rgba(244, 236, 218, .11);
+    --taste-gold: #cc9c49;
+    --taste-wood: #836224;
+    --taste-morpho: #55a4ea;
+    --taste-serif: 'Fraunces', Georgia, serif;
+    --taste-sans: 'Inter', system-ui, sans-serif;
+    --taste-radius: 14px;
+    --taste-ease: cubic-bezier(.22, 1, .36, 1);
+  }
+</style>
+<script src="canvas.js"></script>
+</head>
+<body>
+<!--
+TASTE · ENCHANTED FOREST
+Source:   source.png (1672×941 concept still) · captured 2026-12-15 (source.png is the reference: not committed, remove it before sharing)
+Feels:    quiet moonlit sanctuary; warm hearth timber and burnished gold on deep moss-night, punctuated by one electric morpho blue
+Rules:    - Ground #090e05, card #131b11, elevated panel #1d292a; never pure black #000 or pure white #fff
+          - Display serif Fraunces 600 at 36/38 tracking -0.025em; UI body Inter 400 at 14/21
+          - Hairlines 1px rgba(244,236,218,.11); radius 999px on pills, 14px on cards, 10px on inputs
+          - Reserve #cc9c49 gold for primary actions and progress; reserve #55a4ea morpho blue strictly for AI/focus accents
+          - Transitions 180ms cubic-bezier(.22,1,.36,1); hover lifts controls at most 2px with soft 24px gold glow
+Swaps:    none (Fraunces + Inter open-licence Google Fonts)
+Avoid:    neon purple gradients, grey cards on dark, dense spreadsheet tables, weights above 600 on body copy
+-->
+
+<template id="source-ref" data-name="Source · Enchanted forest reference (1672×941)" data-w="560">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink-soft); font: 12px/18px var(--taste-sans); }
+    .wrap { padding: 18px; }
+    img { display: block; width: 100%; height: auto; border-radius: 10px; outline: 1px solid var(--taste-line); }
+    .cap { margin-top: 10px; }
+  </style>
+  <div class="wrap">
+    <img src="source.png" alt="Reference still">
+    <div class="cap">Measured palette reference · 1672×941 · 72% dark, 2% light pixels</div>
+  </div>
+</template>
+
+<template id="palette" data-name="Palette · measured forest, hearth and morpho" data-w="640">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font: 13px/18px var(--taste-sans); }
+    .wrap { padding: 26px; }
+    .strip { display: flex; height: 112px; border-radius: 10px; overflow: hidden; outline: 1px solid var(--taste-line); }
+    .keys { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px 12px; margin-top: 18px; }
+    .keys i { display: block; width: 16px; height: 16px; border-radius: 4px; margin-bottom: 6px; outline: 1px solid var(--taste-line); }
+    .role { color: var(--taste-ink-soft); font-size: 11px; }
+  </style>
+  <div class="wrap">
+    <div class="strip">
+      <div style="flex:18.4;background:#131b11"></div>
+      <div style="flex:16;background:#1d292a"></div>
+      <div style="flex:12.7;background:#25394b"></div>
+      <div style="flex:12.3;background:#2b2c0d"></div>
+      <div style="flex:11.9;background:#090e05"></div>
+      <div style="flex:11.2;background:#49421d"></div>
+      <div style="flex:6.4;background:#836224"></div>
+      <div style="flex:5.8;background:#47576c"></div>
+      <div style="flex:3.1;background:#cc9c49"></div>
+      <div style="flex:2.2;background:#55a4ea"></div>
+    </div>
+    <div class="keys">
+      <div><i style="background:#090e05"></i>#090e05<div class="role">ground · 11.9%</div></div>
+      <div><i style="background:#131b11"></i>#131b11<div class="role">card · 18.4%</div></div>
+      <div><i style="background:#1d292a"></i>#1d292a<div class="role">panel · 16.0%</div></div>
+      <div><i style="background:#25394b"></i>#25394b<div class="role">sky · 12.7%</div></div>
+      <div><i style="background:#2b2c0d"></i>#2b2c0d<div class="role">olive · 12.3%</div></div>
+      <div><i style="background:#49421d"></i>#49421d<div class="role">bark · 11.2%</div></div>
+      <div><i style="background:#836224"></i>#836224<div class="role">hearth · 6.4%</div></div>
+      <div><i style="background:#47576c"></i>#47576c<div class="role">mist · 5.8%</div></div>
+      <div><i style="background:#cc9c49"></i>#cc9c49<div class="role">gold · 3.1%</div></div>
+      <div><i style="background:#55a4ea"></i>#55a4ea<div class="role">morpho · 2.2%</div></div>
+    </div>
+  </div>
+</template>
+
+<template id="fonts" data-name="Fonts · Fraunces display and Inter UI" data-w="640">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font: 14px/20px var(--taste-sans); }
+    .wrap { padding: 26px; display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+    .spec { background: var(--taste-surface); border: 1px solid var(--taste-line); border-radius: var(--taste-radius); padding: 20px; }
+    .big { font-size: 54px; line-height: 1; margin-bottom: 10px; }
+    .serif { font-family: var(--taste-serif); }
+    .alpha { font-size: 12px; color: var(--taste-ink-soft); margin-bottom: 12px; word-break: break-all; }
+    .w { font-size: 12px; padding-top: 8px; border-top: 1px solid var(--taste-line); margin-top: 8px; }
+  </style>
+  <div class="wrap">
+    <div class="spec">
+      <div class="big serif">Aa</div>
+      <div><strong>Fraunces</strong> · Display &amp; balances</div>
+      <div class="alpha serif">ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789</div>
+      <div class="w serif" style="font-weight:500">500 · Section titles &amp; totals</div>
+      <div class="w serif" style="font-weight:600">600 · Hero headlines &amp; wordmark</div>
+    </div>
+    <div class="spec">
+      <div class="big">Aa</div>
+      <div><strong>Inter</strong> · Controls &amp; quiet copy</div>
+      <div class="alpha">abcdefghijklmnopqrstuvwxyz 0123456789</div>
+      <div class="w" style="font-weight:400">400 · Labels, notes &amp; advisor prose</div>
+      <div class="w" style="font-weight:600">600 · Pill actions &amp; envelope percentages</div>
+    </div>
+  </div>
+</template>
+
+<template id="type-scale" data-name="Type scale · Display, heading, body, caption" data-w="640">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font: 14px/20px var(--taste-sans); }
+    .wrap { padding: 26px; display: flex; flex-direction: column; gap: 18px; }
+    .row { padding-bottom: 14px; border-bottom: 1px solid var(--taste-line); }
+    .row:last-child { border-bottom: none; padding-bottom: 0; }
+    .meta { font-size: 11px; color: var(--taste-ink-soft); margin-bottom: 4px; }
+  </style>
+  <div class="wrap">
+    <div class="row">
+      <div class="meta">display · 600 · 36/38 · -0.025em</div>
+      <div style="font:600 36px/38px var(--taste-serif);letter-spacing:-0.025em">Moonlit family sanctuary</div>
+    </div>
+    <div class="row">
+      <div class="meta">heading · 600 · 22/26 · -0.02em</div>
+      <div style="font:600 22px/26px var(--taste-serif);letter-spacing:-0.02em">Shared envelopes &amp; dates</div>
+    </div>
+    <div class="row">
+      <div class="meta">body · 400 · 14/21 · 0em</div>
+      <div style="font:400 14px/21px var(--taste-sans);color:var(--taste-ink-soft)">Calm visual buckets that fill before bills arrive, paired with your own capital pool.</div>
+    </div>
+    <div class="row">
+      <div class="meta">caption · 600 · 11/14 · 0.1em</div>
+      <div style="font:600 11px/14px var(--taste-sans);letter-spacing:0.1em;color:var(--taste-gold);text-transform:uppercase">PROGRAMMED ENVELOPE</div>
+    </div>
+  </div>
+</template>
+
+<template id="signature" data-name="Signature · Morpho glow over warm hearth" data-w="720">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font: 14px/20px var(--taste-sans); }
+    .stage { position: relative; height: 260px; overflow: hidden; background: radial-gradient(circle at 74% 22%, rgba(85,164,234,.22), transparent 44%), radial-gradient(circle at 52% 88%, rgba(204,156,73,.28), transparent 46%), linear-gradient(180deg, #1d292a 0%, #131b11 52%, #090e05 100%); display: grid; place-items: center; }
+    .ring { position: relative; display: flex; align-items: center; gap: 22px; padding: 20px 28px; background: rgba(19,27,17,.78); border: 1px solid rgba(204,156,73,.34); border-radius: 18px; backdrop-filter: blur(10px); box-shadow: 0 20px 50px rgba(0,0,0,.45); }
+    .val { font: 600 38px/40px var(--taste-serif); color: #f4ecda; letter-spacing: -0.02em; }
+    .sub { font-size: 12px; color: var(--taste-ink-soft); margin-top: 4px; }
+    .pill { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: rgba(85,164,234,.14); border: 1px solid rgba(85,164,234,.42); color: #bfe0ff; }
+  </style>
+  <div class="stage">
+    <div class="ring">
+      <svg width="56" height="56" viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="32" cy="32" r="30" fill="#090e05" stroke="rgba(204,156,73,.35)" stroke-width="1.5"/>
+        <path d="M32 32 C19 16, 8 20, 12 31 C15 38, 24 39, 32 32 Z" fill="#55a4ea"/>
+        <path d="M32 32 C45 16, 56 20, 52 31 C49 38, 40 39, 32 32 Z" fill="#2c7be5"/>
+        <circle cx="32" cy="44" r="6" fill="#cc9c49"/>
+      </svg>
+      <div>
+        <div class="val">$8,900</div>
+        <div class="sub">Eight shared buckets · synced live</div>
+      </div>
+      <span class="pill">Morpho Active</span>
+    </div>
+  </div>
+</template>
+
+<template id="buttons" data-name="Button · Primary gold and glass secondary states" data-w="560">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font: 14px/20px var(--taste-sans); }
+    .wrap { padding: 26px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+    button { border-radius: 999px; padding: 12px 24px; font: 600 14px/1 var(--taste-sans); cursor: pointer; transition: transform 180ms var(--taste-ease), box-shadow 180ms var(--taste-ease), border-color 180ms var(--taste-ease); }
+    button:focus-visible { outline: 2px solid var(--taste-morpho); outline-offset: 3px; }
+    .primary { background: linear-gradient(135deg, #d8ad5c 0%, #b98632 100%); color: #12170a; border: 1px solid rgba(255,244,214,.42); box-shadow: 0 8px 24px rgba(204,156,73,.28); }
+    .primary:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(204,156,73,.42); }
+    .primary:active { transform: translateY(1px); }
+    .ghost { background: rgba(29,41,42,.66); color: var(--taste-ink); border: 1px solid var(--taste-line); }
+    .ghost:hover { border-color: rgba(204,156,73,.55); transform: translateY(-1px); }
+    .ai { background: rgba(85,164,234,.14); color: #cbe6ff; border: 1px solid rgba(85,164,234,.4); }
+    .ai:hover { background: rgba(85,164,234,.24); }
+    @media (prefers-reduced-motion: reduce) { button { transition: none; } button:hover, button:active { transform: none; } }
+  </style>
+  <div class="wrap">
+    <button type="button" class="primary">Add to Envelope</button>
+    <button type="button" class="ghost">Turn sound on</button>
+    <button type="button" class="ai">Ask Advisor</button>
+  </div>
+</template>
+
+<template id="envelope-card" data-name="Card · Envelope progress and quick actions" data-w="420">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font: 14px/20px var(--taste-sans); }
+    .wrap { padding: 22px; }
+    .card { background: var(--taste-surface); border: 1px solid var(--taste-line); border-left: 3px solid var(--taste-gold); border-radius: var(--taste-radius); padding: 18px; }
+    .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .name { font-weight: 600; }
+    .pct { font-size: 12px; color: var(--taste-ink-soft); }
+    .amt { font: 600 28px/32px var(--taste-serif); color: var(--taste-gold); margin-bottom: 10px; }
+    .bar { height: 7px; border-radius: 999px; background: rgba(244,236,218,.08); overflow: hidden; margin-bottom: 14px; }
+    .fill { width: 64%; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #836224, #cc9c49); }
+    .acts { display: flex; gap: 8px; }
+    button { flex: 1; padding: 9px 12px; border-radius: 10px; font: 600 13px/1 var(--taste-sans); cursor: pointer; background: rgba(29,41,42,.7); color: var(--taste-ink); border: 1px solid var(--taste-line); }
+    button:focus-visible { outline: 2px solid var(--taste-morpho); outline-offset: 2px; }
+  </style>
+  <div class="wrap">
+    <div class="card">
+      <div class="top"><span class="name">Travel Fund</span><span class="pct">64%</span></div>
+      <div class="amt">$1,600</div>
+      <div class="bar"><div class="fill"></div></div>
+      <div class="acts"><button type="button">+ Add</button><button type="button">- Remove</button></div>
+    </div>
+  </div>
+</template>
+
+<template id="application" data-name="Application · Private partner context settings card" data-w="480">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font: 14px/20px var(--taste-sans); }
+    .wrap { padding: 22px; }
+    .panel { background: linear-gradient(180deg, rgba(29,41,42,.72), rgba(19,27,17,.94)); border: 1px solid var(--taste-line); border-radius: 16px; padding: 20px; }
+    .kicker { font: 600 11px/14px var(--taste-sans); letter-spacing: 0.1em; color: var(--taste-morpho); margin-bottom: 6px; }
+    h3 { font: 600 20px/24px var(--taste-serif); margin: 0 0 6px; }
+    p { font-size: 13px; color: var(--taste-ink-soft); margin: 0 0 16px; }
+    .row { display: flex; justify-content: space-between; align-items: center; padding: 11px 0; border-top: 1px solid var(--taste-line); font-size: 13px; }
+    .badge { padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; background: rgba(204,156,73,.16); color: var(--taste-gold); }
+    button { margin-top: 14px; width: 100%; padding: 11px; border-radius: 999px; border: 1px solid rgba(255,244,214,.38); background: linear-gradient(135deg, #d8ad5c, #b98632); color: #12170a; font: 600 13px/1 var(--taste-sans); cursor: pointer; }
+    button:focus-visible { outline: 2px solid var(--taste-morpho); outline-offset: 2px; }
+  </style>
+  <div class="wrap">
+    <div class="panel">
+      <div class="kicker">ISOLATED PARTNER CONTEXT</div>
+      <h3>Your private financial compass</h3>
+      <p>Your personal goals and notes stay strictly locked to your session and never cross with your partner.</p>
+      <div class="row"><span>Default currency</span><span class="badge">USD + MXN</span></div>
+      <div class="row"><span>Weekly check-in</span><span class="badge">Sundays · Voice</span></div>
+      <button type="button">Update private preferences</button>
+    </div>
+  </div>
+</template>
+
+</body>
+</html>
