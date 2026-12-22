@@ -23,22 +23,56 @@ export function CategoryCard({ category, onAdd, onRemove }: CategoryCardProps) {
   const pct = Math.min(100, Math.round((category.amount / target) * 100));
 
   return (
-    <div className="category-card notion-card">
-      <div className="card-header">
-        <span className="card-dot" style={{ background: category.color }} aria-hidden="true" />
-        <span className="card-name">{displayName}</span>
-        <span className="card-pct">{pct}%</span>
-      </div>
-      <div className="card-amount">{formatted}</div>
-      <div className="progress-track" aria-hidden="true">
-        <div className="progress-fill" style={{ width: `${pct}%` }} />
-      </div>
-      <div className="card-actions">
-        <button type="button" className="btn-add" onClick={() => onAdd(category.id)}>
-          + {t('actions.add')}
+    <div className="envelope-row" role="listitem">
+      <button
+        type="button"
+        className="envelope-row-main"
+        onClick={() => onAdd(category.id)}
+        aria-label={`${displayName}: ${formatted}`}
+      >
+        <span
+          className="envelope-swatch"
+          style={{ background: category.color }}
+          aria-hidden="true"
+        />
+        <div className="envelope-info">
+          <div className="envelope-title-line">
+            <span className="envelope-name">{displayName}</span>
+            <span className="envelope-pct">{pct}%</span>
+          </div>
+          <div className="envelope-bar-track" aria-hidden="true">
+            <div
+              className="envelope-bar-fill"
+              style={{ width: `${pct}%`, background: category.color }}
+            />
+          </div>
+        </div>
+        <div className="envelope-amount">{formatted}</div>
+      </button>
+
+      <div className="envelope-quick-actions">
+        <button
+          type="button"
+          className="row-action-btn row-action-remove"
+          onClick={() => onRemove(category.id)}
+          aria-label={`${t('actions.remove')} — ${displayName}`}
+          title={t('actions.remove')}
+        >
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <line x1="3.5" y1="8" x2="12.5" y2="8" />
+          </svg>
         </button>
-        <button type="button" className="btn-remove" onClick={() => onRemove(category.id)}>
-          − {t('actions.remove')}
+        <button
+          type="button"
+          className="row-action-btn row-action-add"
+          onClick={() => onAdd(category.id)}
+          aria-label={`${t('actions.add')} — ${displayName}`}
+          title={t('actions.add')}
+        >
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <line x1="8" y1="3.5" x2="8" y2="12.5" />
+            <line x1="3.5" y1="8" x2="12.5" y2="8" />
+          </svg>
         </button>
       </div>
     </div>

@@ -8,34 +8,35 @@ interface TransactionHistoryProps {
 
 export function TransactionHistory({ transactions, categories }: TransactionHistoryProps) {
   const { t, i18n } = useTranslation();
-  const isSpanish = i18n.language === 'es';
-  const recent = transactions.slice(0, 15);
+  const isSpanish = i18n.language?.startsWith('es');
+  const recent = transactions.slice(0, 12);
 
-  const getCategoryName = (id: string) => {
-    const cat = categories.find((c) => c.id === id);
-    if (!cat) return id;
-    return isSpanish ? cat.nameEs : cat.name;
-  };
-
-  const getCategoryIcon = (id: string) => {
-    return categories.find((c) => c.id === id)?.icon || '';
-  };
+  const getCategory = (id: string) => categories.find((c) => c.id === id);
 
   if (recent.length === 0) {
     return (
-      <div className="history">
-        <h2 className="history-title">{t('history.title')}</h2>
-        <p className="history-empty">{t('history.noTransactions')}</p>
-      </div>
+      <section className="activity-section">
+        <div className="list-section-head">
+          <h2 className="list-section-title">{t('history.title')}</h2>
+        </div>
+        <div className="inset-list">
+          <p className="history-empty-row">{t('history.noTransactions')}</p>
+        </div>
+      </section>
     );
   }
 
   return (
-    <div className="history">
-      <h2 className="history-title">{t('history.title')}</h2>
-      <div className="history-list">
+    <section className="activity-section">
+      <div className="list-section-head">
+        <h2 className="list-section-title">{t('history.title')}</h2>
+        <span className="list-section-count">{recent.length}</span>
+      </div>
+      <div className="inset-list">
         {recent.map((tx) => {
           const isDeposit = tx.type === 'deposit';
+          const cat = getCategory(tx.categoryId);
+          const catName = cat ? (isSpanish ? cat.nameEs : cat.name) : tx.categoryId;
           const date = new Date(tx.date);
           const formatted = date.toLocaleString(isSpanish ? 'es-MX' : 'en-US', {
             month: 'short',
@@ -45,25 +46,28 @@ export function TransactionHistory({ transactions, categories }: TransactionHist
           });
 
           return (
-            <div key={tx.id} className="history-item">
-              <span className="history-icon">{getCategoryIcon(tx.categoryId)}</span>
-              <div className="history-details">
-                <span className="history-label">
-                  <strong>{tx.userName}</strong>{' '}
-                  {isDeposit ? t('history.deposited') : t('history.withdrew')}{' '}
-                  {isDeposit ? t('history.to') : t('history.from')}{' '}
-                  <strong>{getCategoryName(tx.categoryId)}</strong>
-                </span>
-                {tx.note && <span className="history-note">{tx.note}</span>}
-                <span className="history-date">{formatted}</span>
+            <div key={tx.id} className="activity-row">
+              <span
+                className="envelope-swatch"
+                style={{ background: cat?.color || '#71717a' }}
+                aria-hidden="true"
+              />
+              <div className="activity-meta">
+                <div className="activity-primary">
+                  <span className="activity-cat">{catName}</span>
+                  {tx.note && <span className="activity-note">· {tx.note}</span>}
+                </div>
+                <div className="activity-sub">
+                  {tx.userName} · {formatted}
+                </div>
               </div>
-              <span className={`history-amount ${isDeposit ? 'positive' : 'negative'}`}>
-                {isDeposit ? '+' : '-'}${tx.amount.toLocaleString()}
+              <span className={`activity-amount ${isDeposit ? 'positive' : 'negative'}`}>
+                {isDeposit ? '+' : '−'}${tx.amount.toLocaleString()}
               </span>
             </div>
           );
         })}
       </div>
-    </div>
+    </section>
   );
 }

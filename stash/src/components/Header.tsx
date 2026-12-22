@@ -12,7 +12,7 @@ export function Header({ user, onLogout }: HeaderProps) {
   const initial = (user.name || 'S').trim().charAt(0).toUpperCase();
 
   return (
-    <header className="header">
+    <header className="header stash-topbar">
       <div className="header-left">
         <a href="/" className="stash-brand" aria-label="Stash">
           <svg className="stash-svg-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -22,16 +22,18 @@ export function Header({ user, onLogout }: HeaderProps) {
           </svg>
           <span className="stash-brand-text">Stash</span>
         </a>
-        <span className="header-subtitle">{t('app.subtitle')}</span>
       </div>
       <div className="header-right">
         <LanguageToggle />
-        <div className="user-info">
-          <span className="user-avatar-mono">{initial}</span>
-          <span className="user-name">{user.name}</span>
-        </div>
-        <button onClick={onLogout} className="btn-signout">
-          {t('app.signOut')}
+        <span className="user-avatar-mono" title={user.name}>
+          {initial}
+        </span>
+        <button type="button" onClick={onLogout} className="btn-signout-icon" aria-label={t('app.signOut')} title={t('app.signOut')}>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+            <polyline points="16 17 21 12 16 7" />
+            <line x1="21" y1="12" x2="9" y2="12" />
+          </svg>
         </button>
       </div>
     </header>
