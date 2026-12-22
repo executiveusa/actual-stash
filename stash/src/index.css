@@ -2849,3 +2849,46 @@ textarea:focus-visible {
     transition: opacity 150ms ease, background 150ms ease, color 150ms ease;
   }
 }
+
+/* Flag Language Toggle (US / MX inline SVG) */
+.lang-flag-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.lang-flag-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: #8b8b94;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: transform 140ms var(--ease-emil), background 150ms var(--ease-emil), color 150ms var(--ease-emil);
+}
+
+.lang-flag-btn:active {
+  transform: scale(0.94);
+}
+
+.lang-flag-btn.active {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+.lang-flag-svg {
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.28);
+  flex-shrink: 0;
+}
