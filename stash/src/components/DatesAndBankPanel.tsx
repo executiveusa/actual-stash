@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, type FamilyLoan, type Occasion } from '../api';
+import { api, type FamilyLoan, type Occasion, type UdiLiveData } from '../api';
 
 interface DatesAndBankPanelProps {
   savingBalance: number;
+  totalBalance: number;
   onBalanceChanged: () => void;
 }
 
@@ -12,31 +13,56 @@ function weeksUntil(dateStr: string): number {
   return Math.max(1, Math.ceil(diff / (7 * 24 * 60 * 60 * 1000)));
 }
 
-export function DatesAndBankPanel({ savingBalance, onBalanceChanged }: DatesAndBankPanelProps) {
+export function DatesAndBankPanel({ savingBalance, totalBalance, onBalanceChanged }: DatesAndBankPanelProps) {
   const { i18n } = useTranslation();
   const es = i18n.language?.startsWith('es');
 
   const [occasions, setOccasions] = useState<Occasion[]>([]);
   const [loans, setLoans] = useState<FamilyLoan[]>([]);
 
+  // Live official DOF / Banxico UDI + USD/MXN FIX data (zero fake numbers)
+  const [udiData, setUdiData] = useState<UdiLiveData | null>(null);
+  const [udiLoading, setUdiLoading] = useState(true);
+  const [udiError, setUdiError] = useState('');
+
   // New occasion form
   const [occTitle, setOccTitle] = useState('');
   const [occDate, setOccDate] = useState('');
-  const [occTarget, setOccTarget] = useState('300');
+  const [occTarget, setOccTarget] = useState('');
   const [occKind, setOccKind] = useState<Occasion['kind']>('birthday');
 
   // New Nelson Nash self-loan form
   const [loanTitle, setLoanTitle] = useState('');
-  const [loanPrincipal, setLoanPrincipal] = useState('500');
+  const [loanPrincipal, setLoanPrincipal] = useState('');
   const [loanRate, setLoanRate] = useState('5');
-  const [loanCashflow, setLoanCashflow] = useState('180');
+  const [loanCashflow, setLoanCashflow] = useState('');
   const [loanError, setLoanError] = useState('');
 
-  // Recapture & UDI Yield Simulator (Car / Land / Equipment)
-  const [simAmount, setSimAmount] = useState('13500');
+  // Live UDI Vault & Recapture Calculator (seeded from real Saving balance, zero hardcoded fakes)
+  const [simAmount, setSimAmount] = useState(() =>
+    String(Math.round(savingBalance > 0 ? savingBalance : totalBalance))
+  );
   const [simMonths, setSimMonths] = useState('36');
-  const [simBankApr, setSimBankApr] = useState('11');
-  const [simUdiYield, setSimUdiYield] = useState('8.5');
+  const [simBankApr, setSimBankApr] = useState('');
+  const [simRealSpread, setSimRealSpread] = useState('0');
+
+  const loadUdi = async (refresh = false) => {
+    setUdiLoading(true);
+    setUdiError('');
+    try {
+      const live = await api.getLiveUdi(refresh);
+      setUdiData(live);
+    } catch (err: any) {
+      setUdiError(
+        err?.message ||
+          (es
+            ? 'No se pudo conectar al feed oficial DOF / Banxico.'
+            : 'Could not reach official DOF / Banxico UDI feed.')
+      );
+    } finally {
+      setUdiLoading(false);
+    }
+  };
 
   const loadAll = async () => {
     const [o, l] = await Promise.all([api.getOccasions(), api.getLoans()]);
@@ -46,6 +72,7 @@ export function DatesAndBankPanel({ savingBalance, onBalanceChanged }: DatesAndB
 
   useEffect(() => {
     void loadAll();
+    void loadUdi(false);
   }, []);
 
   const addOccasion = async (e: React.FormEvent) => {
@@ -280,54 +307,120 @@ export function DatesAndBankPanel({ savingBalance, onBalanceChanged }: DatesAndB
         </div>
       </section>
 
-      {/* Recapture & UDI Yield Simulator */}
+      {/* Live Official DOF / Banxico UDI Tracker & Recapture Calculator */}
       {(() => {
-        const P = Math.max(100, Number(simAmount) || 13500);
-        const n = Math.max(6, Math.min(120, Number(simMonths) || 36));
+        const P = Math.max(0, Number(simAmount) || 0);
+        const n = Math.max(1, Math.min(120, Number(simMonths) || 36));
         const years = n / 12;
-        const rBank = Math.max(0, Number(simBankApr) || 11) / 100 / 12;
-        const rUdi = Math.max(0, Number(simUdiYield) || 8.5) / 100;
+        const bankAprNum = simBankApr.trim() === '' ? null : Math.max(0, Number(simBankApr));
+        const realSpreadNum = Math.max(0, Number(simRealSpread) || 0);
+        const liveUdiPct = udiData?.udiTrailing12mPct ?? null;
+        const effectiveAnnualPct = liveUdiPct !== null ? liveUdiPct + realSpreadNum : null;
+        const rEffective = effectiveAnnualPct !== null ? effectiveAnnualPct / 100 : null;
 
-        // Option A: Pay Cash & Forget (lost 5-year compounding on that cash at UDI/HYSA rate)
-        const lostCompounding = Math.round(P * (Math.pow(1 + rUdi, Math.max(5, years)) - 1));
+        const totalMxn = udiData ? totalBalance * udiData.usdMxn : null;
+        const totalUdis = udiData && totalMxn !== null ? totalMxn / udiData.udiMxn : null;
+        const savingUdis = udiData ? (savingBalance * udiData.usdMxn) / udiData.udiMxn : null;
+        const purchaseUdis = udiData && P > 0 ? (P * udiData.usdMxn) / udiData.udiMxn : null;
 
-        // Option B: Bank Loan (monthly payment & total interest paid to bank)
         const bankMonthly =
-          rBank > 0
-            ? (P * rBank * Math.pow(1 + rBank, n)) / (Math.pow(1 + rBank, n) - 1)
-            : P / n;
-        const bankInterestPaid = Math.round(bankMonthly * n - P);
+          bankAprNum !== null && P > 0
+            ? bankAprNum > 0
+              ? (P * (bankAprNum / 100 / 12) * Math.pow(1 + bankAprNum / 100 / 12, n)) /
+                (Math.pow(1 + bankAprNum / 100 / 12, n) - 1)
+              : P / n
+            : null;
+        const bankInterestPaid = bankMonthly !== null ? Math.round(bankMonthly * n - P) : null;
 
-        // Option C: Stash Family Bank + UDI Vault (collateral earns UDI yield while you pay yourself back)
-        const selfMonthly = Math.round(bankMonthly);
-        const vaultAtEnd = Math.round(P * Math.pow(1 + rUdi, years));
-        const netAdvantage = bankInterestPaid + Math.round(vaultAtEnd - P);
+        const vaultAtEnd =
+          rEffective !== null && P > 0 ? Math.round(P * Math.pow(1 + rEffective, years)) : null;
+        const udiGain = vaultAtEnd !== null ? Math.round(vaultAtEnd - P) : null;
+        const projectedUdiPrice =
+          udiData && liveUdiPct !== null
+            ? udiData.udiMxn * Math.pow(1 + liveUdiPct / 100, years)
+            : null;
 
         return (
-          <section className="glass-card">
-            <div className="card-kicker">
-              {es ? 'SIMULADOR DE RECAPTURA + UDIS' : 'RECAPTURE & UDI YIELD SIMULATOR'}
+          <section className="glass-card udi-live-section">
+            <div className="udi-head-row">
+              <div>
+                <div className="card-kicker">
+                  {es ? 'UDIS EN VIVO · DOF / BANXICO' : 'LIVE OFFICIAL UDIS · DOF / BANXICO'}
+                </div>
+                <h2 className="panel-heading">
+                  {es ? 'Valor Real en UDIs y Calculadora' : 'Live UDI Value & Real Recapture'}
+                </h2>
+              </div>
+              <button
+                type="button"
+                className="sort-pill"
+                onClick={() => void loadUdi(true)}
+                disabled={udiLoading}
+              >
+                {udiLoading ? '...' : es ? '↻ Actualizar' : '↻ Refresh'}
+              </button>
             </div>
-            <h2 className="panel-heading">
-              {es
-                ? 'Efectivo vs. Banco vs. Bóveda Familiar (UDIs)'
-                : 'Cash vs. Bank Loan vs. Family Bank + UDI Vault'}
-            </h2>
-            <p className="panel-sub">
-              {es
-                ? 'Compara comprar un auto, equipo o terreno en efectivo sin reponerlo vs. financiarte desde tu bóveda en UDIBONOS / HYSA y pagarte de vuelta.'
-                : 'Compare paying cash & killing compounding vs. bank interest vs. paying yourself back into a UDI / HYSA vault.'}
-            </p>
 
-            <div className="inline-grid-form">
+            {udiError && (
+              <div className="udi-error-box">
+                <span>{udiError}</span>
+                <button type="button" className="mini-btn" onClick={() => void loadUdi(true)}>
+                  {es ? 'Reintentar' : 'Retry'}
+                </button>
+              </div>
+            )}
+
+            {udiData && (
+              <>
+                <div className="udi-ticker-grid">
+                  <div className="udi-stat">
+                    <span className="udi-stat-label">{es ? '1 UDI Hoy (DOF)' : '1 UDI Today (DOF)'}</span>
+                    <strong className="udi-stat-val">${udiData.udiMxn.toFixed(6)} MXN</strong>
+                    <span className="udi-stat-sub">{udiData.udiDate}</span>
+                  </div>
+                  <div className="udi-stat">
+                    <span className="udi-stat-label">{es ? 'Inflación UDI 12m' : '12m Real UDI Growth'}</span>
+                    <strong className="udi-stat-val positive">
+                      {udiData.udiTrailing12mPct !== null ? `+${udiData.udiTrailing12mPct.toFixed(2)}%` : '—'}
+                    </strong>
+                    <span className="udi-stat-sub">
+                      {udiData.udiYearAgoMxn !== null
+                        ? `${udiData.udiYearAgoDate}: $${udiData.udiYearAgoMxn.toFixed(4)}`
+                        : '—'}
+                    </span>
+                  </div>
+                  <div className="udi-stat">
+                    <span className="udi-stat-label">{es ? 'Dólar FIX (DOF)' : 'USD/MXN FIX (DOF)'}</span>
+                    <strong className="udi-stat-val">${udiData.usdMxn.toFixed(4)} MXN</strong>
+                    <span className="udi-stat-sub">{udiData.usdMxnDate}</span>
+                  </div>
+                  <div className="udi-stat highlight">
+                    <span className="udi-stat-label">{es ? 'Tu Stash Real en UDIs' : 'Your Real Stash in UDIs'}</span>
+                    <strong className="udi-stat-val">
+                      {totalUdis !== null ? `${Math.round(totalUdis).toLocaleString()} UDIs` : '—'}
+                    </strong>
+                    <span className="udi-stat-sub">
+                      {savingUdis !== null
+                        ? `${es ? 'Sobre Ahorro' : 'Saving envelope'}: ${Math.round(savingUdis).toLocaleString()} UDIs`
+                        : '—'}
+                    </span>
+                  </div>
+                </div>
+                <div className="udi-source-line">
+                  {es ? 'Fuente oficial:' : 'Official source:'} {udiData.source}
+                </div>
+              </>
+            )}
+
+            <div className="inline-grid-form" style={{ marginTop: 14 }}>
               <label className="sim-field">
-                <span>{es ? 'Compra ($ USD)' : 'Purchase ($ USD)'}</span>
+                <span>{es ? 'Monto real ($ USD)' : 'Real Amount ($ USD)'}</span>
                 <input
                   type="number"
                   className="note-input"
                   value={simAmount}
                   onChange={(e) => setSimAmount(e.target.value)}
-                  min="100"
+                  min="0"
                 />
               </label>
               <label className="sim-field">
@@ -337,60 +430,80 @@ export function DatesAndBankPanel({ savingBalance, onBalanceChanged }: DatesAndB
                   className="note-input"
                   value={simMonths}
                   onChange={(e) => setSimMonths(e.target.value)}
-                  min="6"
+                  min="1"
                   max="120"
                 />
               </label>
               <label className="sim-field">
-                <span>{es ? 'Tasa Banco (%)' : 'Bank APR (%)'}</span>
+                <span>{es ? 'Tasa real UDIBONO (%)' : 'UDIBONO Real Spread (%)'}</span>
+                <input
+                  type="number"
+                  className="note-input"
+                  value={simRealSpread}
+                  onChange={(e) => setSimRealSpread(e.target.value)}
+                  step="0.25"
+                  min="0"
+                  placeholder="0"
+                />
+              </label>
+              <label className="sim-field">
+                <span>{es ? 'Cotización Banco (% APR)' : 'Real Bank Quote (% APR)'}</span>
                 <input
                   type="number"
                   className="note-input"
                   value={simBankApr}
                   onChange={(e) => setSimBankApr(e.target.value)}
-                  step="0.5"
-                />
-              </label>
-              <label className="sim-field">
-                <span>{es ? 'Rendimiento UDI/Vault (%)' : 'UDI / Vault Yield (%)'}</span>
-                <input
-                  type="number"
-                  className="note-input"
-                  value={simUdiYield}
-                  onChange={(e) => setSimUdiYield(e.target.value)}
-                  step="0.5"
+                  step="0.25"
+                  min="0"
+                  placeholder={es ? 'Ingresa tasa real' : 'Enter real APR'}
                 />
               </label>
             </div>
 
             <div className="sim-grid">
               <div className="sim-card">
-                <div className="sim-label">{es ? '1. Efectivo sin Reponer' : '1. Pay Cash & Forget'}</div>
-                <div className="sim-val negative">-${lostCompounding.toLocaleString()}</div>
+                <div className="sim-label">{es ? 'Equivalente Hoy en UDIs' : 'Today in Live UDIs'}</div>
+                <div className="sim-val">
+                  {purchaseUdis !== null ? `${Math.round(purchaseUdis).toLocaleString()} UDIs` : '—'}
+                </div>
                 <div className="sim-desc">
-                  {es
-                    ? 'Interés compuesto perdido en 5 años por vaciar el sobre.'
-                    : 'Lost 5-yr compounding from draining your envelope permanently.'}
+                  {udiData && P > 0
+                    ? `$${Math.round(P * udiData.usdMxn).toLocaleString()} MXN @ $${udiData.usdMxn.toFixed(2)}`
+                    : es ? 'Ingresa un monto real arriba.' : 'Enter a real amount above.'}
                 </div>
               </div>
 
               <div className="sim-card">
-                <div className="sim-label">{es ? '2. Préstamo Bancario' : '2. Bank Loan'}</div>
-                <div className="sim-val negative">-${bankInterestPaid.toLocaleString()}</div>
+                <div className="sim-label">{es ? 'Interés Bancario Real' : 'Bank Loan Interest'}</div>
+                <div className={`sim-val ${bankInterestPaid !== null ? 'negative' : ''}`}>
+                  {bankInterestPaid !== null ? `−$${bankInterestPaid.toLocaleString()}` : '—'}
+                </div>
                 <div className="sim-desc">
-                  {es
-                    ? `Pagas $${Math.round(bankMonthly).toLocaleString()}/mes — el banco se queda el interés.`
-                    : `$${Math.round(bankMonthly).toLocaleString()}/mo — bank keeps the interest forever.`}
+                  {bankMonthly !== null
+                    ? es
+                      ? `$${Math.round(bankMonthly).toLocaleString()}/mes por ${n} meses (${bankAprNum}% APR).`
+                      : `$${Math.round(bankMonthly).toLocaleString()}/mo for ${n} months (${bankAprNum}% APR).`
+                    : es
+                      ? 'Ingresa la tasa real de tu banco para comparar (sin suposiciones).'
+                      : 'Enter your real bank APR quote to compare (no guessed rates).'}
                 </div>
               </div>
 
               <div className="sim-card highlight">
-                <div className="sim-label">{es ? '3. Bóveda Stash + UDI' : '3. Stash Vault + UDI'}</div>
-                <div className="sim-val positive">+${netAdvantage.toLocaleString()}</div>
+                <div className="sim-label">
+                  {es ? 'Proyección UDI (Tasa Real 12m)' : 'UDI Projection (Live 12m Rate)'}
+                </div>
+                <div className="sim-val positive">
+                  {vaultAtEnd !== null ? `$${vaultAtEnd.toLocaleString()}` : '—'}
+                </div>
                 <div className="sim-desc">
-                  {es
-                    ? `Te pagas $${selfMonthly.toLocaleString()}/mes → Bóveda crece a $${vaultAtEnd.toLocaleString()}.`
-                    : `Pay yourself $${selfMonthly.toLocaleString()}/mo → Vault compounds to $${vaultAtEnd.toLocaleString()}.`}
+                  {udiGain !== null && effectiveAnnualPct !== null && projectedUdiPrice !== null
+                    ? es
+                      ? `+$${udiGain.toLocaleString()} al ${effectiveAnnualPct.toFixed(2)}%/año (${liveUdiPct?.toFixed(2)}% UDI + ${realSpreadNum}% real). UDI est.: $${projectedUdiPrice.toFixed(2)} MXN.`
+                      : `+$${udiGain.toLocaleString()} at ${effectiveAnnualPct.toFixed(2)}%/yr (${liveUdiPct?.toFixed(2)}% live UDI + ${realSpreadNum}% spread). Est. UDI: $${projectedUdiPrice.toFixed(2)} MXN.`
+                    : es
+                      ? 'Esperando valor oficial de UDI del DOF...'
+                      : 'Waiting for live DOF UDI rate...'}
                 </div>
               </div>
             </div>

@@ -216,7 +216,11 @@ export function Dashboard({ user, onLogout }: DashboardProps) {
         )}
 
         {tab === 'bank' && (
-          <DatesAndBankPanel savingBalance={savingBalance} onBalanceChanged={() => void refresh()} />
+          <DatesAndBankPanel
+            savingBalance={savingBalance}
+            totalBalance={total}
+            onBalanceChanged={() => void refresh()}
+          />
         )}
 
         {tab === 'land' && <LandTrackerPanel />}

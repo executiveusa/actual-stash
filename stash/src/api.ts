@@ -3,6 +3,18 @@ export interface User {
   name: string;
 }
 
+export interface UdiLiveData {
+  udiMxn: number;
+  udiDate: string;
+  udiYearAgoMxn: number | null;
+  udiYearAgoDate: string | null;
+  udiTrailing12mPct: number | null;
+  usdMxn: number;
+  usdMxnDate: string;
+  source: string;
+  fetchedAt: string;
+}
+
 export interface Category {
   id: string;
   name: string;
@@ -210,6 +222,9 @@ export const api = {
     request('/api/composio/analyze', { method: 'POST', body: JSON.stringify({ statementText, bankHint }) }),
 
   getLand: (): Promise<LandParcel[]> => request('/api/land'),
+
+  getLiveUdi: (refresh = false): Promise<UdiLiveData> =>
+    request(`/api/udi${refresh ? '?refresh=1' : ''}`),
 
   createLand: (data: {
     name: string;

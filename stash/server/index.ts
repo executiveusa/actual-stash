@@ -7,6 +7,7 @@ import { fileURLToPath } from 'url';
 import { db, hashPin } from './db.js';
 import { routeWithJev } from './jev.js';
 import { streamAdvisorReply } from './mercury.js';
+import { getLiveUdiSnapshot } from './udi.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -896,6 +897,17 @@ app.post('/api/mcp', (_req, res) => {
       ],
     },
   });
+});
+
+// ── Live Official UDI & USD/MXN FIX (DOF / Banxico) ─────────────────
+app.get('/api/udi', authenticate, async (req, res) => {
+  try {
+    const refresh = req.query.refresh === '1';
+    const snapshot = await getLiveUdiSnapshot(refresh);
+    res.json(snapshot);
+  } catch (err: any) {
+    res.status(503).json({ error: err?.message || 'Live UDI feed unavailable' });
+  }
 });
 
 // ── Serve frontend in production ────────────────────────────────────

@@ -2892,3 +2892,83 @@ textarea:focus-visible {
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.28);
   flex-shrink: 0;
 }
+
+/* Live Official DOF / Banxico UDI Ticker */
+.udi-head-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.udi-ticker-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+@media (min-width: 640px) {
+  .udi-ticker-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.udi-stat {
+  background: rgba(255, 255, 255, 0.03);
+  box-shadow: 0 0 0 1px var(--hairline);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.udi-stat.highlight {
+  background: rgba(204, 156, 73, 0.1);
+  box-shadow: 0 0 0 1px rgba(204, 156, 73, 0.3);
+}
+
+.udi-stat-label {
+  font-size: 10.5px;
+  color: #8b8b94;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.udi-stat-val {
+  font-size: 15px;
+  font-weight: 600;
+  color: #fafaf9;
+  font-variant-numeric: tabular-nums;
+}
+
+.udi-stat-val.positive {
+  color: #6ee7b7;
+}
+
+.udi-stat-sub {
+  font-size: 11px;
+  color: #71717a;
+  font-variant-numeric: tabular-nums;
+}
+
+.udi-source-line {
+  margin-top: 8px;
+  font-size: 11px;
+  color: #71717a;
+}
+
+.udi-error-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(239, 68, 68, 0.1);
+  box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.25);
+  color: #fca5a5;
+  font-size: 12.5px;
+  margin-bottom: 10px;
+}
